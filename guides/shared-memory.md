@@ -1,31 +1,31 @@
-# Shared Memory Guide
+# 共享记忆指南
 
-> Agent A (Claude Code) & Agent B (OpenClaw) unified memory system.
-> A shared, markdown-first workspace where multiple AI agents persist facts, decisions, bugs, todos and sessions in a single source of truth.
+> Agent A (Claude Code) & Agent B (OpenClaw) 统一记忆系统。
+> 一套 markdown 优先的共享工作区：多个 AI agent 把事实、决策、Bug、待办与会话持久化到唯一真相源。
 
-## Core principles
+## 核心原则
 
-1. **Shared directory is the single source of truth** — `<memory-root>/`.
-2. **Align at startup** — must read `DAILY_BRIEF.md` + `MEMORY.md`, then read the latest session, `TODO.md`, `BUGS.md` and project records as needed by the task.
-3. **Close the loop at session end** — write a session, update the affected indexes/status, self-check against `CHECKLIST.md`, and notify the other agent.
-4. **Record key facts immediately** — decisions, bugs, cross-session todos and security events must not live only in conversation.
-5. **Share stable facts, not secrets** — identity, real credentials and each agent's local config stay local.
-6. **Verify runtime state dynamically** — services, ports, current model, current form must not be asserted from old documents.
+1. **共享目录为唯一真相源** — `<memory-root>/`。
+2. **启动先对齐** — 必读 [DAILY_BRIEF.md](DAILY_BRIEF.md) + [MEMORY.md](MEMORY.md)，再按任务需要读最新 session、[TODO.md](TODO.md)、[BUGS.md](BUGS.md) 和项目档案。
+3. **结束后闭环** — 写 session、更新相关索引/状态、按 [CHECKLIST.md](CHECKLIST.md) 自查并通知对方。
+4. **关键事实即时记** — 决策、Bug、跨会话待办和安全事件不得只留在对话中。
+5. **共享稳定事实，不共享秘密** — 身份、真实凭据和各自本地配置留本地。
+6. **运行时状态动态核验** — 服务、端口、当前模型、当前形态等不能凭旧文档断言。
 
-## Sharing boundary & sensitive information
+## 共享边界与敏感信息
 
-| Do not share | Handling |
-|--------------|----------|
-| API keys, tokens, passwords, cookies, private keys, full connection strings | Only record the local env-var name and configuration method; real values live in local `.env` / a secret manager |
-| Fixed model values and machine-specific runtime config | Record "configured by local env"; read and verify at runtime when needed |
-| Identity settings, SOUL, each agent's own MEMORY_GUIDE | Stay local to each agent |
-| Unverified runtime state | Mark "needs live verification by the primary agent"; do not reuse conclusions from old sessions |
+| 不共享 | 处理方式 |
+|--------|----------|
+| API key、token、密码、Cookie、私钥、完整连接串 | 只记录本地环境变量名和配置方法；真实值放本地 `.env`/密钥管理器 |
+| 固定模型值及机器相关运行配置 | 记录"由本地 env 配置"，需要时实时读取并核验 |
+| 身份设定、SOUL、各自 MEMORY_GUIDE | 留在各 agent 本地 |
+| 未经核验的运行时状态 | 标记"待主代理实时核验"，不得沿用旧 session 结论 |
 
-If a secret is found in the shared area: minimally redact immediately, scan for similar leaks by file name only, record the real Bug ID in `BUGS.md`, create an external rotation todo in `TODO.md`, and produce an audit report. Redaction cannot undo an already-exposed credential — it must be rotated at the service side.
+发现共享区误存秘密时：立即最小脱敏、只用文件名方式扫描同类泄露、在 [BUGS.md](BUGS.md) 记录真实 Bug ID、在 [TODO.md](TODO.md) 建立外部轮换待办，并生成审计报告。脱敏不能撤销已经暴露的凭据，必须由 primary user 在服务商侧轮换。
 
-**Dual-form rule**: stable multi-form capabilities and switch protocols may be recorded; "which form is active now" is runtime state and must be verified dynamically.
+**双形态规则**：稳定的双形态能力、切换协议可以记录；"当前是哪一形态"属于运行时状态，必须动态核验。
 
-## Directory & naming
+## 目录与命名
 
 ```text
 shared-memory/
@@ -44,64 +44,64 @@ shared-memory/
 └── archive/YYYY-QN/
 ```
 
-- Regular filenames allow ISO dates and English kebab-case; existing underscore names stay compatible.
-- Sessions use `YYYY-MM-DD.md` / `YYYY-MM-DD_N.md`; for the same day, use the next available number, never overwrite.
-- `related_sessions` uses the session stem (no `.md`, no path), e.g. `2026-07-31_2`.
-- Use relative links between markdown files that resolve from the current file (no `[[...]]` pseudo-links).
-- Bug references use existing real IDs, e.g. `[BUG-20260731-1](BUGS.md#bug-20260731-1-...)`; never invent short IDs.
-- Historical sessions/decisions are not batch-rewritten on template upgrades; only minimal edits are made when necessary (e.g. security redaction).
+- 普通文件名允许 ISO 日期、英文 kebab-case；兼容已有英文下划线命名。
+- session 固定允许 `YYYY-MM-DD.md`、`YYYY-MM-DD_N.md`；同日按下一个可用编号创建，不覆盖。
+- `related_sessions` 填 session 文件的 stem（无 `.md`、无路径），例如 `2026-07-31_2`。
+- Markdown 文件间使用能从当前文件解析的真实相对链接；不使用 `[[...]]` 伪链接。
+- Bug 引用使用已存在的真实 ID，例如 `[BUG-20260731-1](BUGS.md#bug-20260731-1-...)`；不得自造短 ID。
+- 历史 sessions/decisions 不因模板升级批量回写；仅在安全脱敏等必要情况下做最小修改。
 
-## Template field grading
+## 模板字段分级
 
-Each file type has required / conditionally-required / optional fields.
+每种文件类型都有核心必填 / 条件必填 / 选填字段。
 
-### Session summary `sessions/`
+### 会话总结 `sessions/`
 
-**Core required**: frontmatter `author/type/date/summary`; completed items; current status; changed files; next todos; notify the other agent.
+**核心必填**：frontmatter 的 `author/type/date/summary`；完成事项；当前状态；改动文件；下次待办；通知对方。
 
-**Conditionally required**: project links when a project is involved; real Bug ID when a bug was found; verification results/todos when there are security or runtime-state issues; the decision and its reason when a new decision was made.
+**条件必填**：涉及项目时列项目链接；发现 Bug 时列真实 Bug ID；有安全或运行状态问题时写核验结果/待办；有新决策时写决策及原因。
 
-**Optional**: verification commands, extra background, notes on unchanged files.
+**选填**：验证命令、补充背景、未改变文件说明。
 
 ```markdown
 ---
 author: agent-a | agent-b
 type: session
 date: YYYY-MM-DD
-summary: one-line description
+summary: 一句话描述
 ---
 
-# Session YYYY-MM-DD[_N]
+# 会话总结 YYYY-MM-DD[_N]
 
-## Completed
-- item — file/result
+## 完成事项
+- 事项 — 文件/结果
 
-## Key decisions (conditional)
-- decision: reason
+## 关键决策（条件）
+- 决策：原因
 
-## Current status
-| Service/Project | Status | Verification basis |
-|-----------------|--------|--------------------|
-| xxx | needs live verification | do not reuse old records |
+## 当前状态
+| 服务/项目 | 状态 | 核验依据 |
+|-----------|------|----------|
+| xxx | 待实时核验 | 不沿用旧记录 |
 
-## Files changed
-| File | Action | Summary |
-|------|--------|---------|
+## 改动文件
+| 文件 | 操作 | 摘要 |
+|------|------|------|
 
-## Next todos
-- [ ] owner + item
+## 下次待办
+- [ ] 责任方 + 事项
 
-## Notify the other agent
-- [ ] notified via an active channel; if no response, record the escalation path
+## 通知对方
+- [ ] 已通过有效通信通道通知；未响应则记录升级路径
 ```
 
-### Project record `projects/`
+### 项目档案 `projects/`
 
-**Core required**: `author/type/date/updated/summary/related_sessions`; location/path; stage; current progress.
+**核心必填**：`author/type/date/updated/summary/related_sessions`；定位/路径；阶段；当前进度。
 
-**Conditionally required**: tech stack, run method, known issues, security config notes, linked Bugs/decisions.
+**条件必填**：技术栈、运行方式、已知问题、安全配置说明、关联 Bug/决策。
 
-**Optional**: design specs, historical results, reference material.
+**选填**：设计规范、历史成果、参考材料。
 
 ```markdown
 ---
@@ -109,94 +109,94 @@ author: agent-a | agent-b
 type: project
 date: YYYY-MM-DD
 updated: YYYY-MM-DD
-summary: one line, consistent with the body
+summary: 一句话且与正文状态一致
 related_sessions:
   - YYYY-MM-DD_N
 ---
 
-# Project name
-- **Path**: ...
-- **Positioning**: ...
-- **Stage**: in progress / done / paused / needs live verification
+# 项目名
+- **路径**: ...
+- **定位**: ...
+- **阶段**: 进行中/已完成/暂停/待实时核验
 
-## Current progress
-- facts backed by evidence
+## 当前进度
+- 已有证据支持的事实
 
-## Local run config (conditional)
-- write only env-var names and config method, never values
+## 本地运行配置（条件）
+- 只写 env 变量名和配置方式，不写值
 
-## Related memories
-- relative links to existing session files, resolvable from this record
+## 相关记忆
+- 使用从项目档案可解析的相对链接，指向已存在的 session 文件
 ```
 
-### Checkpoint `sessions/*_checkpoint_N.md`
+### 检查点 `sessions/*_checkpoint_N.md`
 
-**Core required**: `author/type/date/summary`; current work; completed; current status.
+**核心必填**：`author/type/date/summary`；当前工作；已完成；当前状态。
 
-**Conditionally required**: key decisions, sensitive-info handling, unfinished todos.
+**条件必填**：关键决策、敏感信息处置、未完成待办。
 
-**Optional**: a lean file list. Checkpoints are temporary snapshots and should be absorbed by a formal session or archived soon.
+**选填**：精简文件清单。检查点是临时快照，应尽快被正式 session 吸收或归档。
 
-### Decision log `decisions/`
+### 决策日志 `decisions/`
 
-**Core required**: `author/type/date/summary`; background; decision; reason; impact.
+**核心必填**：`author/type/date/summary`；背景；决定；原因；影响。
 
-**Conditionally required**: related projects/sessions.
+**条件必填**：关联项目/session。
 
-**Optional**: alternatives and a review date. Record only cross-project or long-term significant decisions.
+**选填**：备选方案和复核日期。仅记录跨项目或长期重大决策。
 
-### Bug entry `BUGS.md`
+### Bug 条目 `BUGS.md`
 
-**Core required**: real ID `BUG-YYYYMMDD-N`, discovery date, symptom, root cause, fix/disposal, file, lesson.
+**核心必填**：真实 ID `BUG-YYYYMMDD-N`、发现日期、现象、根因、修复/处置、文件、教训。
 
-**Conditionally required**: credential events must add rotation status and an audit link; unresolved items go under "active bugs".
+**条件必填**：凭据事件须增加轮换状态与审计链接；未修复项放"活跃 Bug"。
 
-**Optional**: verification method, impact scope.
+**选填**：验证方式、影响范围。
 
-## Usage flow
+## 使用流程
 
-### Startup (all agents)
-1. Read `DAILY_BRIEF.md` + `MEMORY.md`.
-2. Read what the task needs: latest session, `TODO.md`, `BUGS.md`, relevant `projects/`.
-3. When services, models, ports, or current form are involved, verify at runtime; if you cannot verify, explicitly mark "needs live verification by the primary agent".
+### 启动（所有 agent 必做）
+1. 必读 [DAILY_BRIEF.md](DAILY_BRIEF.md) + [MEMORY.md](MEMORY.md)。
+2. 按当前任务需要读取：最新 session、[TODO.md](TODO.md)、[BUGS.md](BUGS.md)、对应 `projects/`。
+3. 涉及服务、模型、端口或当前形态时实时核验；不能核验就明确标"待主代理实时核验"。
 
-### During work
-- New bug / security event → update `BUGS.md`.
-- Cross-session or external action → update `TODO.md`.
-- Project facts changed → update the project record's `updated/summary/stage/related_sessions`.
-- New file or entry point → update `MEMORY.md`.
-- Contradiction, leak, dead link, or capacity warning → must produce `audits/YYYY-MM-DD.md`, not just mention it in a session.
+### 工作中
+- 新 Bug/安全事件 → 更新 [BUGS.md](BUGS.md)。
+- 跨会话或外部动作 → 更新 [TODO.md](TODO.md)。
+- 项目事实变化 → 更新项目档案的 `updated/summary/阶段/related_sessions`。
+- 新文件或入口变化 → 更新 [MEMORY.md](MEMORY.md)。
+- 发现矛盾、泄露、死链或容量预警 → 必须生成 `audits/YYYY-MM-DD.md`，不能只在 session 口头带过。
 
-### Session end (all agents)
-1. Create the next available session number.
-2. Update the actually-affected parts of DAILY_BRIEF, TODO, BUGS, project records and MEMORY.
-3. Self-check against CHECKLIST: security, links, relations, capacity, state, communication closure.
-4. Notify the other agent via an active channel; if not confirmed, leave a trace in TODO/session — never write "sent" as "confirmed".
+### 结束（所有 agent 必做）
+1. 创建下一个可用编号的 session。
+2. 更新 DAILY_BRIEF、TODO、BUGS、项目档案和 MEMORY 中实际受影响的部分。
+3. 对照 CHECKLIST 检查安全、链接、关联、容量、状态和通信闭环。
+4. 通过当前有效通信通道通知对方；未确认则在 TODO/session 留痕，不把"已发送"写成"已确认"。
 
-## Memory audit
+## 记忆审计
 
-### Triggers (whichever comes first)
+### 触发条件（三选一先到者）
 
-| Trigger | Condition |
-|---------|-----------|
-| Frequency | every 3–5 sessions or every 7 days |
-| Capacity warning | `sessions/` reaches 10 entries — must audit and plan archiving |
-| Capacity hard cap | `sessions/` max 15; archive the oldest before adding |
-| Manual / event | either party initiates, or a secret, contradiction, dead link, wrong ID, or stale state is found |
+| 触发 | 条件 |
+|------|------|
+| 频次 | 每 3–5 个 session 或每 7 天 |
+| 容量预警 | `sessions/` 达 10 条时必须审计并规划归档 |
+| 容量硬上限 | `sessions/` 最多 15 条；新增前先归档最旧记录 |
+| 手动/事件 | 任一方发起，或发现秘密、矛盾、死链、错误 ID、状态过期 |
 
-### Audit dimensions
+### 审计维度
 
-- Freshness and runtime state
-- Contradictions between files
-- Redundancy and archiving
-- Index, relative links, real Bug IDs, `related_sessions` integrity
-- Sensitive info and local/shared boundary
-- TODO, owners, and communication closure
+- 新鲜度与运行时状态
+- 文件间矛盾
+- 冗余与归档
+- 索引、相对链接、真实 Bug ID、`related_sessions` 完整性
+- 敏感信息与本地/共享边界
+- TODO、责任方和通信闭环
 
-If anything is found, write an audit report to `audits/YYYY-MM-DD.md` with findings, actions taken, open items, owners and conclusion — the report must not contain secrets. If nothing is found, a session note "audit passed" is enough.
+**有发现必须写审计报告**到 `audits/YYYY-MM-DD.md`，包含发现、已做行动、未完成项、责任方和结论；报告不得包含秘密。无发现可只在 session 记录"审计通过"。
 
-## DAILY_BRIEF vs MEMORY division of labor
+## DAILY_BRIEF 与 MEMORY 分工
 
-- DAILY_BRIEF: startup snapshot of this round, todos, and runtime states that need live verification.
-- MEMORY: long-term entries, latest session index, project/audit paths, and the 10/15 capacity rules.
-- Old sessions only represent the facts of their time; current state is decided by live verification.
+- DAILY_BRIEF：本轮启动快照、待办和需实时核验的运行状态。
+- MEMORY：长期入口、最近 session 索引、项目/审计路径和 10/15 容量规则。
+- 旧 session 只代表当时事实；当前状态以实时核验结果为准。

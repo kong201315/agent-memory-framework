@@ -1,46 +1,46 @@
-# Memory File Template (single-agent)
+# 记忆文件模板（单 agent）
 
-> The fill-in template for a single memory file in the local agent memory.
-> Field specs and verification discipline are in [single-agent-memory.md](./single-agent-memory.md).
+> 本地 agent 记忆里单个记忆文件的填写模板。
+> 字段规范与核验纪律见 [single-agent-memory.md](./single-agent-memory.md)。
 
 ```markdown
 ---
-name: kebab-case-unique-slug
-description: one line describing what this memory is for (used to judge relevance)
+name: 短横线小写-唯一标识
+description: 一句话说明这条记忆的用途（用于判断何时相关）
 metadata:
   node_type: memory
-  type: feedback            # required; one of user | feedback | project | reference | lesson
-  originSessionId: <session-UUID-that-created-it>  # required
-trust: unreviewed           # reviewed only after the primary user explicitly confirms; then add verified_at
+  type: feedback            # 必填，从 user | feedback | project | reference | lesson 选一
+  originSessionId: 创建会话的UUID   # 必填，复制创建此记忆的会话 UUID
+trust: unreviewed           # reviewed 仅当 primary user 明确确认后改，并补 verified_at
 status: active              # active | superseded | rejected
-# verified_at: "YYYY-MM-DD" # only when trust=reviewed; quote the date to avoid strict-YAML parsing
-# confidence: 0.8           # optional, 0–1, only for feedback/lesson (experience strength, orthogonal to trust)
-# evidence: "primary user corrected this on YYYY-MM-DD: ..."  # optional, records confirmation/correction evidence
+# verified_at: "YYYY-MM-DD" # 仅 trust=reviewed 时填，格式 YYYY-MM-DD（建议带引号）
+# confidence: 0.8           # 可选，0-1，仅 feedback/lesson（经验强度，与 trust 正交）
+# evidence: "primary user 于 YYYY-MM-DD 明确纠正过…"  # 可选，记录确认/纠正证据
 ---
 
-# Title
+# 标题
 
-Rule body … (user: identity/preference; feedback: feedback and preference; project: project facts; reference: external entry points; lesson: lessons learned)
+规则正文…（user：身份/偏好；feedback：反馈与偏好；project：项目事实；reference：外部入口；lesson：踩坑教训）
 
-**Why:** … (for feedback/project, write the background motivation)
+**Why:** …（feedback/project 类写背景动机）
 
-**How to apply:** … (when it takes effect and how to apply it; link related memories with [[name]])
+**How to apply:** …（何时生效、如何应用，用 [[name]] 关联相关记忆）
 
-> Field spec and verification discipline: see single-agent-memory.md.
+> 字段规范与核验纪律见 single-agent-memory.md。
 ```
 
-## Field kinds
+## kind 说明
 
-| kind | What it holds |
-|------|---------------|
-| `user` | identity, role, goals, responsibilities, knowledge |
-| `feedback` | primary-user feedback / preference (may add `confidence` + `evidence`) |
-| `project` | ongoing project facts and motivation (fast-changing) |
-| `reference` | pointers to where up-to-date info lives in external systems |
-| `lesson` | a lesson learned aimed at the agent's own behavior |
+| kind | 存放内容 |
+|------|----------|
+| `user` | 身份、角色、目标、职责、知识 |
+| `feedback` | primary user 反馈/偏好（可加 confidence + evidence） |
+| `project` | 进行中项目的事实与动机（变化快） |
+| `reference` | 外部系统中"去哪找最新信息"的指针 |
+| `lesson` | 面向本 agent 自身行为的踩坑教训 |
 
-## Lifecycle
+## 生命周期
 
-- Default `trust: unreviewed`; only the primary user's explicit confirmation promotes it to `reviewed`.
-- Disproven → `status: rejected`; replaced → `status: superseded` (link the new memory to the old one); long unused → supersede or archive.
-- Never store credentials — API keys, tokens, passwords, private keys.
+- 默认 `trust: unreviewed`；只有 primary user 明确确认才升为 `reviewed`。
+- 被证伪 → `status: rejected`；被取代 → `status: superseded`（新记忆 links 指向旧记忆）；长期未用 → 标 superseded 或归档。
+- 禁存凭据：不写 API key、token、密码、私钥。

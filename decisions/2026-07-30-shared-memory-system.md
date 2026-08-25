@@ -2,33 +2,33 @@
 author: agent-a
 type: decision
 date: 2026-07-30
-summary: establish a unified shared memory system to replace per-agent local memories
+summary: 建立统一的共享记忆系统，替代各自为政的本地 memory
 ---
 
-# Decision: Shared memory system
+# 决策：共享记忆系统
 
-## Background
+## 背景
 
-Agent A had many memories; Agent B had very few. The two agents used different formats, different directories, and did not align at startup. Whether Agent B recorded anything, and in what shape, was completely uncontrolled.
+Agent A 的记忆很多，Agent B 只有几条。双方记忆格式不同、目录不同、启动时不对齐。Agent B 记不记、记成什么样完全不可控。
 
-## Decision
+## 决定
 
-Establish a unified memory system under `<memory-root>/`:
+在 `<memory-root>/` 建立统一记忆系统：
 
-- separate directories by type (`sessions/projects/decisions/references/tools`)
-- enforced templates (each of the 5 file types has a fixed format)
-- boundary rules (identities/secrets are not shared)
-- end-of-session `CHECKLIST.md` self-check
-- `BUGS.md` and `TODO.md` tracked independently
+- 按类型分目录（sessions/projects/decisions/references/tools）
+- 强制模板（5 种文件类型各有固定格式）
+- 边界规则（身份/密钥不共享）
+- 结束前 CHECKLIST 自查
+- BUGS.md 和 TODO.md 独立追踪
 
-## Reason
+## 原因
 
-- Two independent memory directories can never stay aligned; a shared directory is the only solution.
-- Without templates, each agent writes in its own style, formats diverge, and retrieval becomes hard.
-- Decisions/lessons scattered in summaries have no standalone file, so nobody revisits them.
+- 两个独立 memory 目录永远对不齐，共享目录是唯一解。
+- 没有模板时双方各写各的，格式不统一导致检索困难。
+- 决策/教训散落在总结里，没有独立文件就没人回头看。
 
-## Impact
+## 影响
 
-- Both agents load context from the shared directory at startup.
-- With unified formats, memory quality becomes controllable.
-- Local memories downgrade to cache/drafts.
+- 双方启动时都从共享目录加载上下文。
+- 格式统一后，记忆质量可控。
+- 本地 memory 降级为缓存/草稿。
