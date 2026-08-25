@@ -1,0 +1,15 @@
+# Runtime-generated memory data — never commit these if you run the framework locally
+shared-memory/
+memory/
+*.local/
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.swp
